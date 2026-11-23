@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Crop Doctor - AquaCrop{% endblock %}
+{% block content %}
+<section class="section dashboard-shell"><div class="container">
+  <div class="mb-4"><p class="text-uppercase text-success fw-bold mb-1">Context-aware crop check</p><h2 class="section-title">Crop Doctor</h2><p class="lead">Upload an image and describe symptoms. This demo stores your image and creates a preliminary checklist; no image-recognition or disease-diagnosis model is connected.</p></div>
+  <div class="chart-panel mb-4"><form method="post" enctype="multipart/form-data">
+    <div class="row g-3"><div class="col-md-6"><label class="form-label">Crop</label><input class="form-control" name="crop" value="{{ current_user.main_crop }}" required></div>
+      <div class="col-md-6"><label class="form-label">Growth stage</label><select class="form-select" name="growth_stage" required><option value="">Select stage</option><option>Sowing</option><option>Vegetative</option><option>Flowering</option><option>Fruiting / grain fill</option><option>Harvest</option></select></div>
+      <div class="col-md-6"><label class="form-label">Field (optional)</label><select class="form-select" name="field_id"><option value="">No field selected</option>{% for field in fields %}<option value="{{ field.id }}" {% if selected_field and field.id == selected_field.id %}selected{% endif %}>{{ field.name }} — {{ field.district }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Crop / leaf image</label><input class="form-control" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required><div class="form-text">JPG, PNG, or WebP; maximum 8 MB.</div></div>
+      <div class="col-12"><label class="form-label">What do you observe? (optional)</label><textarea class="form-control" name="symptoms" rows="3" maxlength="1000" placeholder="Describe color, spots, wilting, affected leaves, and when it started"></textarea></div>
+    </div><button class="btn btn-primary mt-3">Create preliminary report</button>
+  </form></div>
+  {% if report %}
+  <article class="chart-panel mb-4"><div class="d-flex justify-content-between align-items-start flex-wrap gap-2"><div><h3>Crop Doctor Report</h3><p>{{ report.crop }} · {{ report.growth_stage }}</p></div><span class="status-pill status-warning">{{ report.data.analysis_status }}</span></div>
+    <img class="crop-report-image mb-3" src="{{ url_for('crop_image', filename=report.image_filename) }}" alt="Uploaded crop image">
+    <h5>Symptom summary</h5><p>{{ report.data.symptom_summary }}</p><h5>Possible causes (not a diagnosis)</h5><ul>{% for cause in report.data.possible_causes %}<li>{{ cause }}</li>{% endfor %}</ul>
+    <h5>Contextual evidence</h5><dl class="row">{% for key, value in report.data.contextual_evidence.items() %}<dt class="col-sm-4">{{ key|replace('_',' ')|title }}</dt><dd class="col-sm-8">{% if value is mapping %}{{ value|tojson }}{% else %}{{ value }}{% endif %}</dd>{% endfor %}</dl>
+    <h5>Environment and symptom context</h5><ul>{% for item in report.data.environmental_comparison %}<li>{{ item }}</li>{% endfor %}</ul>
+    <p><strong>Uncertainty:</strong> {{ report.data.uncertainty }}</p>{% if report.data.missing_data %}<p class="text-danger"><strong>Missing / unavailable:</strong> {{ report.data.missing_data|join(', ') }}</p>{% endif %}
+    <h5>Suggested safe checks</h5><ul>{% for item in report.data.suggested_checks %}<li>{{ item }}</li>{% endfor %}</ul><h5>Next steps</h5><ul>{% for item in report.data.next_steps %}<li>{{ item }}</li>{% endfor %}</ul><p class="mb-0"><strong>Expert consultation:</strong> {{ report.data.expert_guidance }}</p>
+  </article>
+  {% endif %}
+  <div class="chart-panel"><h4>Recent reports</h4>{% for item in reports %}<div class="border-bottom py-2"><a href="{{ url_for('crop_image', filename=item.image_filename) }}" target="_blank" rel="noopener">View image</a> · {{ item.crop }} · {{ item.growth_stage }} · {{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>{% else %}<p class="text-muted mb-0">No reports yet.</p>{% endfor %}</div>
+</div></section>
+{% endblock %}

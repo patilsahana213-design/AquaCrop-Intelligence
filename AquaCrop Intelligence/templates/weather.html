@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Weather Intelligence - AquaCrop{% endblock %}
+{% block content %}
+<section class="section dashboard-shell"><div class="container">
+  <div class="d-flex justify-content-between align-items-center flex-wrap mb-4"><div><p class="text-uppercase text-success fw-bold mb-1">Weather intelligence</p><h2 class="section-title mb-0">{{ active_field.name if active_field else "Select a field" }}</h2></div>
+    {% if fields %}<form method="get" class="d-flex gap-2"><select class="form-select" name="field_id" aria-label="Select field">{% for field in fields %}<option value="{{ field.id }}" {% if active_field and field.id == active_field.id %}selected{% endif %}>{{ field.name }} — {{ field.district }}</option>{% endfor %}</select><button class="btn btn-primary">View</button></form>{% else %}<a class="btn btn-primary" href="{{ url_for('fields') }}">Add a field</a>{% endif %}
+  </div>
+  {% if weather %}
+  <div class="chart-panel mb-4"><div class="d-flex justify-content-between flex-wrap gap-2"><div><h4>{{ weather.conditions }}</h4><p class="text-muted mb-0">{{ weather.source }}</p></div><span class="status-pill {% if 'SIMULATED' in weather.source %}status-warning{% else %}status-good{% endif %}">{% if 'SIMULATED' in weather.source %}DEMO DATA{% elif offline %}CACHED — OFFLINE{% else %}WEATHER API{% endif %}</span></div>
+    <div class="row g-3 mt-2">
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Temperature</span><strong>{{ weather.temperature if weather.temperature is not none else "Unavailable" }}{% if weather.temperature is not none %} °C{% endif %}</strong></div></div>
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Humidity</span><strong>{{ weather.humidity if weather.humidity is not none else "Unavailable" }}{% if weather.humidity is not none %}%{% endif %}</strong></div></div>
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Rainfall</span><strong>{{ weather.rainfall if weather.rainfall is not none else "Unavailable" }}{% if weather.rainfall is not none %} mm{% endif %}</strong></div></div>
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Wind speed</span><strong>{{ weather.wind_speed if weather.wind_speed is not none else "Unavailable" }}{% if weather.wind_speed is not none %} km/h{% endif %}</strong></div></div>
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Rain probability</span><strong>{{ weather.rain_probability if weather.rain_probability is not none else "Unavailable" }}{% if weather.rain_probability is not none %}%{% endif %}</strong></div></div>
+      <div class="col-6 col-md-4"><div class="intelligence-card"><span>Last updated</span><strong class="small">{{ weather.updated_at }}</strong></div></div>
+    </div>
+  </div>
+  <div class="chart-panel mb-4"><h4>Daily and weekly forecast</h4><p class="text-muted">The weekly view includes the next seven daily forecasts.</p>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Day</th><th>Temperature</th><th>Rain probability</th><th>Rainfall</th></tr></thead><tbody>{% for day in weather.daily %}<tr><td>{{ day.date }}</td><td>{{ day.min }}–{{ day.max }} °C</td><td>{{ day.rain_probability if day.rain_probability is not none else "Unavailable" }}{% if day.rain_probability is not none %}%{% endif %}</td><td>{{ day.rainfall if day.rainfall is not none else "Unavailable" }}{% if day.rainfall is not none %} mm{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  {% else %}<div class="chart-panel alert alert-warning">Weather is unavailable. In REAL mode, save the field's location coordinates and try again. No weather values have been fabricated.<br><strong>Last updated:</strong> Never — no successful weather fetch is cached.</div>{% endif %}
+  <div class="chart-panel"><h4>Field guidance</h4><p>{{ guidance }}</p><p class="small text-muted mb-0">Guidance is rule-based and informational. Check local field conditions before changing irrigation.</p></div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Notifications - AquaCrop{% endblock %}
+{% block content %}
+<section class="section dashboard-shell"><div class="container">
+  <div class="mb-4"><p class="text-uppercase text-success fw-bold mb-1">Notification centre</p><h2 class="section-title">Alerts and preferences</h2></div>
+  <div class="row g-4"><div class="col-lg-5"><div class="chart-panel"><h4>Notification preferences</h4><form method="post">
+    {% for key, label in [('weather_alerts','Weather alerts'),('soil_alerts','Soil moisture alerts'),('water_alerts','Water quality alerts'),('crop_alerts','Crop warnings'),('irrigation_alerts','Irrigation recommendations'),('email_alerts','Optional email alerts')] %}
+    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="{{ key }}" id="{{ key }}" {% if preferences|attr(key) %}checked{% endif %}><label class="form-check-label" for="{{ key }}">{{ label }}</label></div>
+    {% endfor %}<p class="small text-muted">Email alerts are only a preference. Email delivery is unavailable until an SMTP service is configured.</p><button class="btn btn-primary">Save preferences</button>
+  </form></div></div>
+  <div class="col-lg-7"><div class="chart-panel"><h4>Notification history</h4>
+    {% for item in notifications %}<div class="notification-row {% if not item.is_read %}notification-unread{% endif %}"><div class="d-flex justify-content-between gap-2"><div><span class="badge text-bg-light">{{ item.category|title }}</span> <strong>{{ item.title }}</strong><p class="mb-1">{{ item.message }}</p><small class="text-muted">{{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</small></div>
+      {% if not item.is_read %}<form method="post" action="{{ url_for('mark_notification_read', notification_id=item.id) }}"><button class="btn btn-sm btn-outline-primary">Mark read</button></form>{% else %}<span class="small text-muted">Read</span>{% endif %}</div></div>
+    {% else %}<p class="text-muted">No alerts have been generated yet. Alerts use saved field readings and available forecast data.</p>{% endfor %}
+  </div></div></div>
+</div></section>
+{% endblock %}

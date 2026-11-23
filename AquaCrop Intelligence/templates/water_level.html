@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Water Level Monitoring - AquaCrop Intelligence{% endblock %}
+
+{% block content %}
+<section class="section dashboard-shell">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card form-card h-100">
+          <h2 class="section-title mb-3">Water level monitoring</h2>
+          <p class="lead">Add a user-submitted field reading or review authenticated sensor readings. Sample history is labeled separately.</p>
+          <form method="POST">
+            <div class="mb-3">
+              <label class="form-label">Current water level (%)</label>
+              <input type="number" min="0" max="100" step="0.1" class="form-control" name="current_level" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notes</label>
+              <input type="text" class="form-control" name="note" value="User-submitted">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Associate with field (optional)</label>
+              <select class="form-select" name="field_id"><option value="">Not linked to a field</option>{% for field in fields %}<option value="{{ field.id }}" {% if selected_field and selected_field.id == field.id %}selected{% endif %}>{{ field.name }} — {{ field.district }}</option>{% endfor %}</select>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Add level reading</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="chart-panel mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">Current status</h3>
+            <span class="status-pill {% if status == 'Healthy' %}status-good{% else %}status-warning{% endif %}">{{ status }}</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="stat-card h-100">
+                <p class="text-muted mb-1">Current</p>
+                <h3>{{ current.current_level if current else 0 }}%</h3>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card h-100">
+                <p class="text-muted mb-1">Previous</p>
+                <h3>{{ current.previous_level if current else 0 }}%</h3>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card h-100">
+                <p class="text-muted mb-1">Change</p>
+                <h3>{{ '%.2f'|format((current.change_value if current else 0)) }}%</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">Level trend</h3>
+            <span class="status-pill status-warning">{{ history_provenance }}</span>
+          </div>
+          <div style="height: 280px;">
+            {% if history %}
+              <canvas id="levelChart" data-labels='{{ level_labels|tojson }}' data-values='{{ level_values|tojson }}'></canvas>
+            {% else %}
+              <p>No level history available yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

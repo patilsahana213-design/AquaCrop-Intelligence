@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - AquaCrop Intelligence{% endblock %}
+
+{% block content %}
+<section class="section dashboard-shell">
+  <div class="container">
+    <div class="card form-card">
+      <h2 class="section-title mb-3">Farmer profile</h2>
+      <form method="POST">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Full name</label>
+            <input type="text" class="form-control" name="full_name" value="{{ user.full_name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Mobile number</label>
+            <input type="text" class="form-control" name="mobile_number" value="{{ user.mobile_number }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">State</label>
+            <input type="text" class="form-control" name="state" value="{{ user.state }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">District</label>
+            <input type="text" class="form-control" name="district" value="{{ user.district }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Village</label>
+            <input type="text" class="form-control" name="village" value="{{ user.village }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Farm location</label>
+            <input type="text" class="form-control" name="farm_location" value="{{ user.farm_location }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Land area (acres)</label>
+            <input type="number" step="0.1" class="form-control" name="land_area" value="{{ user.land_area }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Soil type</label>
+            <input type="text" class="form-control" name="soil_type" value="{{ user.soil_type }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Main crop</label>
+            <input type="text" class="form-control" name="main_crop" value="{{ user.main_crop }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Preferred language</label>
+            <select class="form-select" name="preferred_language">
+              <option value="English" {% if user.preferred_language == 'English' %}selected{% endif %}>English</option>
+              <option value="Hindi" {% if user.preferred_language == 'Hindi' %}selected{% endif %}>Hindi</option>
+              <option value="Marathi" {% if user.preferred_language == 'Marathi' %}selected{% endif %}>Marathi</option>
+              <option value="Kannada" {% if user.preferred_language == 'Kannada' %}selected{% endif %}>Kannada</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-4">Save profile</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

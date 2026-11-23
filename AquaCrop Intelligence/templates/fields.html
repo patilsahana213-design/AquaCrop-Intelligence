@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Field locations - AquaCrop{% endblock %}
+{% block content %}
+<section class="section dashboard-shell"><div class="container">
+  <div class="mb-4"><p class="text-uppercase text-success fw-bold mb-1">Field management</p><h2 class="section-title">Your saved fields</h2><p class="lead">GPS is only used after you explicitly request it. Manual location entry is always available.</p></div>
+  {% if issued_sensor_token %}<div class="alert alert-warning"><strong>Copy this sensor token now; it will not be shown again.</strong><p class="mb-1">Use it as an HTTP Bearer token when posting authenticated readings to <code>/api/fields/{{ token_field.id }}/sensor</code> in REAL mode. Store it securely.</p><code class="sensor-token">{{ issued_sensor_token }}</code></div>{% endif %}
+  <div class="row g-4">
+    <div class="col-lg-5"><div class="chart-panel"><h4>Add a field</h4>
+      <form method="post">
+        <label class="form-label" for="field-name">Field name</label><input id="field-name" class="form-control mb-3" name="name" required>
+        <label class="form-label" for="location-text">Village / location</label><input id="location-text" class="form-control mb-3" name="location_text" required>
+        <label class="form-label" for="district">District</label><input id="district" class="form-control mb-3" name="district" required>
+        <button class="btn btn-outline-primary btn-sm mb-3" type="button" id="detect-location">Use my current location (asks browser permission)</button><p class="small text-muted" id="gps-status">Location is not requested unless you press the button.</p>
+        <div class="row"><div class="col-6"><label class="form-label">Latitude</label><input class="form-control mb-3" name="latitude" id="latitude" type="number" step="any"></div><div class="col-6"><label class="form-label">Longitude</label><input class="form-control mb-3" name="longitude" id="longitude" type="number" step="any"></div></div>
+        <label class="form-label">Crop</label><input class="form-control mb-3" name="crop" required value="{{ current_user.main_crop }}">
+        <label class="form-label">Soil type</label><input class="form-control mb-3" name="soil_type" value="{{ current_user.soil_type }}">
+        <label class="form-label">Growth stage</label><select class="form-select mb-3" name="growth_stage"><option>Unknown</option><option>Sowing</option><option>Vegetative</option><option>Flowering</option><option>Fruiting / grain fill</option><option>Harvest</option></select>
+        <label class="form-label">Season</label><select class="form-select mb-3" name="season"><option>Unknown</option><option>Kharif</option><option>Rabi</option><option>Summer</option><option>Other</option></select>
+        <label class="form-label">Sensor device ID (optional)</label><input class="form-control mb-3" name="sensor_device" placeholder="Associate an existing device">
+        <div class="row"><div class="col-6"><label class="form-label">Soil moisture % (optional)</label><input class="form-control mb-3" name="soil_moisture" type="number" min="0" max="100" step="any"></div><div class="col-6"><label class="form-label">Soil temperature °C (optional)</label><input class="form-control mb-3" name="soil_temperature" type="number" step="any"></div></div>
+        <p class="small text-muted">Manual readings are marked user-submitted. Device association does not imply live sensor connectivity.</p>
+        <button class="btn btn-primary">Save field</button>
+      </form>
+    </div></div>
+    <div class="col-lg-7"><div class="d-grid gap-3">
+      {% for field in fields %}
+      <article class="chart-panel"><div class="d-flex justify-content-between flex-wrap gap-2"><div><h4>{{ field.name }}</h4><p class="mb-1">{{ field.location_text }} · {{ field.district }}</p><p class="small text-muted">{{ field.crop }} · {{ field.growth_stage }} · {{ field.season }} · {{ field.soil_type }} soil</p></div>
+        <form method="post" action="{{ url_for('select_field') }}"><input type="hidden" name="field_id" value="{{ field.id }}"><input type="hidden" name="next" value="{{ url_for('fields') }}"><button class="btn btn-outline-primary">Select field</button></form></div>
+        <div class="row g-2 small"><div class="col-md-6">Coordinates: {{ field.latitude if field.latitude is not none else "Not set" }}, {{ field.longitude if field.longitude is not none else "Not set" }}</div><div class="col-md-6">Soil moisture: {{ field.soil_moisture if field.soil_moisture is not none else "Unavailable" }}{% if field.soil_moisture is not none %}% ({{ field.soil_reading_source|replace('_',' ') }}){% endif %}</div><div class="col-md-6">Soil temperature: {{ field.soil_temperature if field.soil_temperature is not none else "Unavailable" }}{% if field.soil_temperature is not none %} °C ({{ field.soil_reading_source|replace('_',' ') }}){% endif %}</div><div class="col-md-6">Sensor device: {{ field.sensor_device or "No device associated" }}</div><div class="col-md-6">Sensor status: {% if sensor_statuses.get(field.id) %}Last authenticated reading {{ sensor_statuses[field.id].recorded_at.strftime('%Y-%m-%d %H:%M UTC') }}{% elif field.sensor_device %}No authenticated reading received{% else %}No sensor associated{% endif %}</div><div class="col-md-6">Latest field water test: {% if field_water.get(field.id) %}{{ field_water[field.id].source_type|replace('_',' ') }} · {{ field_water[field.id].water_source }}{% else %}Unavailable for this field{% endif %}</div><div class="col-md-6">Field water level: {{ field_levels[field.id].current_level if field_levels.get(field.id) else "Unavailable" }}{% if field_levels.get(field.id) %}% · {{ field_levels[field.id].note }}{% endif %}</div></div>
+        <div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-link px-0" href="{{ url_for('weather_page', field_id=field.id) }}">View field weather</a><a class="btn btn-link px-0" href="{{ url_for('water_testing') }}">Add water test</a>
+          <form method="post" action="{{ url_for('issue_sensor_token', field_id=field.id) }}"><button class="btn btn-sm btn-outline-secondary">Issue / rotate sensor token</button></form>
+        </div>
+      </article>
+      {% else %}<div class="chart-panel text-muted">No fields saved yet. Add one to personalize weather and recommendations.</div>{% endfor %}
+    </div></div>
+  </div>
+</div></section>
+{% endblock %}

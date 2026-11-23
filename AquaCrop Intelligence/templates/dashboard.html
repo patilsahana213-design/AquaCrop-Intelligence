@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AquaCrop Intelligence{% endblock %}
+
+{% block content %}
+<section class="section dashboard-shell">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+      <div>
+        <p class="text-uppercase text-success fw-bold mb-1">Dashboard</p>
+        <h2 class="section-title mb-0">Welcome back, {{ user.full_name }}.</h2>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('water_testing') }}" class="btn btn-primary">Add water test</a>
+        <a href="{{ url_for('water_level') }}" class="btn btn-outline-primary">Monitor levels</a>
+      </div>
+    </div>
+
+    <div class="chart-panel mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h4 class="mb-1">Field intelligence</h4>
+          <span class="small text-muted">Weather and recommendations follow the selected field.</span>
+        </div>
+        {% if fields %}
+          <form method="post" action="{{ url_for('select_field') }}" class="d-flex gap-2">
+            <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+            <select class="form-select" name="field_id" aria-label="Select field">
+              {% for field in fields %}<option value="{{ field.id }}" {% if active_field and field.id == active_field.id %}selected{% endif %}>{{ field.name }} — {{ field.district }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-outline-primary" type="submit">Select</button>
+          </form>
+        {% else %}
+          <a class="btn btn-outline-primary" href="{{ url_for('fields') }}">Add a field</a>
+        {% endif %}
+      </div>
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Weather today</span><strong>{% if weather and weather.temperature is not none %}{{ weather.temperature }} °C{% else %}Unavailable{% endif %}</strong><small>{% if weather %}{{ weather.conditions }}{% else %}No verified weather data{% endif %}</small></div></div>
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Rain probability</span><strong>{% if weather and weather.rain_probability is not none %}{{ weather.rain_probability }}%{% else %}Unavailable{% endif %}</strong><small>{% if weather %}{{ weather.source }}{% else %}Set field coordinates for real weather{% endif %}</small></div></div>
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Field location</span><strong>{{ active_field.name if active_field else "Not set" }}</strong><small>{{ active_field.location_text if active_field else "Save a field to personalize insights" }}</small></div></div>
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Soil condition</span><strong>{% if active_field and active_field.soil_moisture is not none %}{{ active_field.soil_moisture }}% moisture{% else %}Unavailable{% endif %}</strong><small>{% if active_field and active_field.soil_moisture is not none %}{{ active_field.soil_reading_source|replace('_',' ') }}{% else %}No field reading recorded{% endif %}</small></div></div>
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Crop weather suitability</span><strong>{{ active_field.crop if active_field else "No crop selected" }}</strong><small>{% if weather %}Check local conditions and growth stage{% else %}Weather data unavailable{% endif %}</small></div></div>
+        <div class="col-6 col-lg-3"><div class="intelligence-card"><span>Next irrigation</span><strong>Field check</strong><small>{{ irrigation_guidance }}</small></div></div>
+        <div class="col-6 col-lg-3"><a class="intelligence-card text-decoration-none" href="{{ url_for('notifications') }}"><span>Notifications</span><strong>{{ unread_notification_count }} unread</strong><small>View alert history and preferences</small></a></div>
+        <div class="col-6 col-lg-3"><button class="intelligence-card text-start w-100" type="button" onclick="document.getElementById('krishi-toggle').click()"><span>KrishiMitra</span><strong>Ask a question</strong><small>English · ಕನ್ನಡ · हिन्दी</small></button></div>
+      </div>
+      {% if weather %}
+        <p class="small text-muted mt-3 mb-0"><strong>{{ weather.source }}</strong> · Last updated: {{ weather.updated_at }}{% if weather_offline %} · API unavailable; showing last saved data{% endif %}</p>
+      {% else %}
+        <p class="small text-danger mt-3 mb-0">Weather is offline or no field GPS coordinates are saved. No live weather values are shown. Last updated: Never — no successful fetch is cached.</p>
+      {% endif %}
+      {% if district_risk %}
+        <div class="alert alert-warning mt-3 mb-0"><strong>Statewatch district context (SAMPLE / DEMO DATA):</strong> {{ district_risk.district }} — {{ district_risk.risks|join(', ') }}. This sample risk is contextual only and is not a verified local alert. <a href="{{ url_for('statewatch', district=district_risk.district) }}">View Statewatch</a></div>
+      {% endif %}
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card h-100">
+          <p class="text-muted mb-1">Water quality</p>
+          <h3 class="mb-0">{{ analysis.overall_status }}</h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card h-100">
+          <p class="text-muted mb-1">Current water level</p>
+          <h3 class="mb-0">{{ latest_level.current_level if latest_level else "Unavailable" }}{% if latest_level %}%{% endif %}</h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card h-100">
+          <p class="text-muted mb-1">Latest reading</p>
+          <h3 class="mb-0">{{ latest_reading.tds if latest_reading else "Unavailable" }}{% if latest_reading %} mg/L{% endif %}</h3>
+          {% if latest_reading and latest_reading.source_type == 'simulated' %}<span class="status-pill status-warning">SIMULATED DEMO DATA</span>{% elif latest_reading and latest_reading.source_type == 'authenticated_sensor' %}<span class="status-pill status-good">AUTHENTICATED SENSOR</span>{% elif latest_reading %}<span class="status-pill status-good">USER-SUBMITTED</span>{% endif %}
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card h-100">
+          <p class="text-muted mb-1">Water screening score</p>
+          <h3 class="mb-0">{{ analysis.score }}/100</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-8">
+        <div class="chart-panel h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Water quality trend</h4>
+            <span class="status-pill status-warning">{{ water_chart_provenance }}</span>
+          </div>
+          <div style="height: 300px;">
+            <canvas id="qualityChart" data-labels='{{ water_labels|tojson }}' data-values='{{ water_values|tojson }}'></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-panel h-100">
+          <h4 class="mb-3">Water analysis summary</h4>
+          <p>{{ analysis.summary }}</p>
+          <button id="speak-analysis" class="btn btn-outline-primary" data-summary="{{ analysis.summary }}">🔊 Read summary</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="chart-panel mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Water level history</h4>
+            <span class="status-pill status-warning">{{ level_chart_provenance }}</span>
+          </div>
+          <div style="height: 300px;">
+            <canvas id="levelChart" data-labels='{{ level_labels|tojson }}' data-values='{{ level_values|tojson }}'></canvas>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <h4 class="mb-3">Crop recommendations</h4>
+          <div class="d-grid gap-3">
+            <div class="p-3 bg-light rounded-4">
+              <strong>Irrigation suggestion:</strong> {{ irrigation_guidance }}
+            </div>
+            <div class="p-3 bg-light rounded-4">
+              <strong>Crop health note:</strong> Selected crop: {{ active_field.crop if active_field else user.main_crop }}. Compare field observations with the latest water test and local agronomic advice.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="chart-panel mb-4">
+          <h4 class="mb-3">Farmer profile</h4>
+          <p><strong>Name:</strong> {{ user.full_name }}</p>
+          <p><strong>Village:</strong> {{ user.village }}</p>
+          <p><strong>Land:</strong> {{ user.land_area or 0 }} acres</p>
+          <p><strong>Soil:</strong> {{ user.soil_type }}</p>
+          <p><strong>Crop:</strong> {{ user.main_crop }}</p>
+        </div>
+
+        <div class="chart-panel mb-4">
+          <h4 class="mb-3">Recent notifications</h4>
+          <ul class="list-unstyled mb-0">
+            {% for item in notifications %}
+              <li class="mb-2">🔔 {{ item.title }} — {{ item.message }}</li>
+            {% endfor %}
+            {% if not notifications %}<li class="text-muted">No notifications yet. Alerts appear when recorded conditions meet a watch threshold.</li>{% endif %}
+          </ul>
+        </div>
+
+        <div class="chart-panel">
+          <h4 class="mb-3">Recent activity</h4>
+          <ul class="list-unstyled mb-0">
+            {% for title, date_label, description in recent_activity %}
+              <li class="mb-3">
+                <strong>{{ title }}</strong><br />
+                <span class="text-muted small">{{ date_label }}</span>
+                <div>{{ description }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

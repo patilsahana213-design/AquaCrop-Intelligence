@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Water Testing - AquaCrop Intelligence{% endblock %}
+
+{% block content %}
+<section class="section dashboard-shell">
+  <div class="container">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-5">
+        <div class="card form-card h-100">
+          <h2 class="section-title mb-3">Water testing</h2>
+          <p class="lead mb-4">Enter field readings to analyze water quality and review crop suitability.</p>
+          <form method="POST">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">pH</label>
+                <input type="number" step="0.1" class="form-control" name="pH" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">TDS (mg/L)</label>
+                <input type="number" step="0.1" class="form-control" name="tds" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">EC (dS/m)</label>
+                <input type="number" step="0.1" class="form-control" name="ec" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Temperature (°C)</label>
+                <input type="number" step="0.1" class="form-control" name="temperature" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Turbidity (NTU)</label>
+                <input type="number" step="0.1" class="form-control" name="turbidity" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Water source</label>
+                <select class="form-select" name="water_source">
+                  <option>Borewell</option>
+                  <option>River</option>
+                  <option>Pond</option>
+                  <option>Lake</option>
+                  <option>Canal</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Associate with field (optional)</label>
+                <select class="form-select" name="field_id"><option value="">Not linked to a field</option>{% for field in fields %}<option value="{{ field.id }}" {% if selected_field and selected_field.id == field.id %}selected{% endif %}>{{ field.name }} — {{ field.district }}</option>{% endfor %}</select>
+                <div class="form-text">Field-linked readings appear in that field's profile.</div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-4">Analyze water</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        {% if result %}
+        <div class="card form-card h-100">
+          <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+            <h3 class="mb-0">Analysis result</h3>
+            <span class="status-pill {% if result.overall_status == 'Good' %}status-good{% elif result.overall_status == 'Caution' %}status-warning{% else %}status-danger{% endif %}">{{ result.overall_status }}</span>
+          </div>
+          <p><strong>Rule-based water assessment:</strong> {{ result.summary }}</p>
+          <p><strong>Overall score:</strong> {{ result.score }}/100</p>
+
+          <div class="mb-4">
+            <h5>Parameter-wise explanation</h5>
+            <div class="row g-3">
+              {% for item in result.parameter_details %}
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-4">
+                  <strong>{{ item.name }}:</strong> {{ item.value }} {{ item.unit }}<br />
+                  <span class="text-muted">Range: {{ item.reference_range }}</span><br />
+                  <span>{{ item.description }}</span>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <h5>Possible concerns</h5>
+            {% if result.concerns %}
+              <ul>
+                {% for concern in result.concerns %}
+                  <li>{{ concern }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>No major concerns were identified in the current readings.</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <h5>Suggested next steps</h5>
+            <ul>
+              {% for step in result.next_steps %}
+                <li>{{ step }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% else %}
+        <div class="card form-card h-100">
+          <h3 class="mb-3">Water profile history</h3>
+          {% if readings %}
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>pH</th>
+                    <th>TDS</th>
+                    <th>EC</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in readings %}
+                  <tr>
+                    <td>{{ item.recorded_at.strftime('%d %b %Y') }}</td>
+                    <td>{{ item.pH }}</td>
+                    <td>{{ item.tds }}</td>
+                    <td>{{ item.ec }}</td>
+                    <td>{{ item.water_source }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p>No water testing history yet. Add your first reading to begin the analysis history.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
